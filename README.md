@@ -2,6 +2,8 @@
 
 **A lightweight, open-source photo browser and digital asset manager for macOS, Windows and Linux.**
 
+Website: **[frameloft.co.uk](https://frameloft.co.uk)**
+
 > **Frameloft (formerly Lumio).** Lumio was renamed Frameloft after version 2.0.0. If you have Lumio installed, it updates to Frameloft as usual and keeps your catalogue, settings and keys; see [Updating from Lumio](docs/updates.md#updating-from-lumio).
 
 Frameloft is for photographers who want something simple: browse folders of photos on your computer, external drives and network drives, rate and tag them, group them, put them on a map, and find them again, without importing them into a heavy catalogue or editing suite. Frameloft doesn't edit pixels. It hands photos to the editor you already use and picks up the result when you save.

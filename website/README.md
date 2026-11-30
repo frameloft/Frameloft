@@ -1,6 +1,6 @@
 # Frameloft website
 
-The public website for Frameloft: one static page (`index.html`, `style.css`, `main.js`) with screenshots in `img/` and the promo video in `media/`. There is no build step.
+The public website for Frameloft, at https://frameloft.co.uk: one static page (`index.html`, `style.css`, `main.js`) with screenshots in `img/` and the promo video in `media/`. There is no build step.
 
 ## Preview locally
 
@@ -28,7 +28,7 @@ Pull requests that change `website/` get their own preview address from Cloudfla
 
 ### Your own domain
 
-Once you own a domain (for example `frameloft.app` or `frameloft.co.uk`), open the Pages project, go to **Custom domains → Set up a custom domain**, and follow the steps. If the domain is registered with Cloudflare, it's connected in one click. Then change `og:image` in `index.html` to the full address (`https://<domain>/img/social.jpg`) so link previews show the picture.
+The site lives at `frameloft.co.uk`. To connect a domain, open the Pages project, go to **Custom domains → Set up a custom domain**, and follow the steps (one click when the domain's DNS is on Cloudflare). If the address changes, update `og:image`, `og:url` and the canonical link in `index.html`.
 
 ## Files
 
