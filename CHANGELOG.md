@@ -4,6 +4,13 @@ New versions are listed here automatically from the commit messages (see
 [CONTRIBUTING.md](CONTRIBUTING.md)). Versions before 2.0.0 are described on the
 [Releases page](https://github.com/Light-Alley/Lumio/releases).
 
+## [2.1.2](https://github.com/frameloft/Frameloft/compare/v2.1.1...v2.1.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* let metadata edits save again after an interrupted save ([e175cd7](https://github.com/frameloft/Frameloft/commit/e175cd782d6b776c80b6615b09a458454adbf825))
+
 ## [2.1.1](https://github.com/frameloft/Frameloft/compare/v2.1.0...v2.1.1) (2026-11-28)
 
 
