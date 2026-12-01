@@ -4,7 +4,7 @@
 #
 # It runs when release-please makes a release (see release-please.yml), from the
 # Actions tab ("Run workflow"), or when a tag like v2.0.0 is pushed. Nothing is
-# published: Liju presses Publish on the draft.
+# published: a maintainer presses Publish on the draft.
 #
 # Code signing is switched on by repository secrets and skipped when they are missing,
 # so the workflow keeps working (unsigned) until they are added. What each secret is

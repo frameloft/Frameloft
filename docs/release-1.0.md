@@ -19,7 +19,7 @@ Frameloft grew quickly through the 0.3.x betas. Version 1.0 is the point where i
 - [x] Duplicate finding and smart collections merged
 - [ ] No open issues labelled `bug` that can lose or damage photos
 
-### Signing (needs Liju, see [code-signing.md](code-signing.md))
+### Signing (needs a maintainer, see [code-signing.md](code-signing.md))
 
 - [ ] Apple Developer Program membership active
 - [ ] `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID` secrets added (and `APPLE_SIGNING_IDENTITY` if wanted)
@@ -35,7 +35,7 @@ Build `1.0.0-rc.1` with the workflow and test on real machines, with a **copy** 
 - [ ] macOS Intel (or Rosetta at minimum)
 - [ ] Windows 11: install, add a folder on a USB drive and a network share
 - [ ] Linux: AppImage and `.deb` on Ubuntu 24.04
-- [ ] Full 55,000-photo pCloud library: first index from scratch, sleep/wake during indexing, unplug/replug
+- [ ] A large library (tens of thousands of photos) on a network or cloud drive: first index from scratch, sleep/wake during indexing, unplug/replug
 - [ ] Move, copy, rename (single and batch), trash, undo, on local, external and network drives, including with the drive unplugged (queued moves)
 - [ ] Ratings/labels/keywords written and read back in another app, for JPEG, HEIC and at least two RAW formats (with sidecars)
 - [ ] Viewer, filmstrip, full screen, slideshow, video playback, histogram, map and geotagging
@@ -61,7 +61,7 @@ Build `1.0.0-rc.1` with the workflow and test on real machines, with a **copy** 
 - [ ] Write release notes: what Frameloft is, the headline features, what changed since 0.3.8, known limitations, and thanks
 - [ ] Run **Build installers**, check every asset is in the draft release (two macOS `.dmg`, Windows `.msi` and `-setup.exe`, Linux `.AppImage`, `.deb`, `.rpm`)
 - [ ] Download each installer once and open it
-- [ ] Publish the release (only Liju presses Publish), named "Frameloft 1.0"
+- [ ] Publish the release (only a maintainer presses Publish), named "Frameloft 1.0"
 - [ ] Update the README screenshot and the promo video links; start promoting
 
 ## After 1.0
