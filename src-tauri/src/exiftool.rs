@@ -15,6 +15,8 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+pub mod writesafe;
+
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
 
@@ -213,6 +215,12 @@ impl ExifTool {
 
     /// `run` with a time limit; a command that takes longer kills and restarts ExifTool.
     pub fn run_for(&self, args: &[String], timeout: Duration) -> Result<Vec<u8>> {
+        self.run_full(args, timeout).map(|(out, _)| out)
+    }
+
+    /// `run_for`, also returning what ExifTool wrote to stderr for this command (its
+    /// errors and warnings, which say why a file could not be written).
+    pub fn run_full(&self, args: &[String], timeout: Duration) -> Result<(Vec<u8>, String)> {
         let mut guard = self.proc.lock();
         let mut last = anyhow!("ExifTool did not run");
         for _attempt in 0..2 {
@@ -244,15 +252,19 @@ impl ExifTool {
         Err(last)
     }
 
-    fn exec(p: &mut Proc, args: &[String], seq: u64, timeout: Duration) -> Result<Vec<u8>> {
+    fn exec(p: &mut Proc, args: &[String], seq: u64, timeout: Duration) -> Result<(Vec<u8>, String)> {
         // Leftovers from an earlier command that failed half way must not be read as ours.
         while p.lines.try_recv().is_ok() {}
+        p.stderr.lock().clear();
         let mut buf = String::from("-charset\nfilename=utf8\n");
         for a in args {
             buf.push_str(&encode_arg(a)?);
             buf.push('\n');
         }
-        buf.push_str(&format!("-execute{seq}\n"));
+        // "-echo4" prints its text on stderr once the command is done, which marks the end
+        // of this command's errors there (stderr and stdout arrive on separate pipes).
+        let err_marker = format!("{{done{seq}}}");
+        buf.push_str(&format!("-echo4\n{err_marker}\n-execute{seq}\n"));
         p.stdin.write_all(buf.as_bytes())?;
         p.stdin.flush()?;
         let marker = format!("{{ready{seq}}}");
@@ -270,7 +282,23 @@ impl ExifTool {
             }
             out.extend_from_slice(&line);
         }
-        Ok(out)
+        // Give the stderr reader a moment to catch up with the end marker.
+        let wait = Instant::now() + Duration::from_secs(2);
+        let err = loop {
+            {
+                let mut e = p.stderr.lock();
+                if let Some(at) = e.find(&err_marker) {
+                    let text = e[..at].to_string();
+                    e.clear();
+                    break text;
+                }
+                if Instant::now() >= wait {
+                    break std::mem::take(&mut *e);
+                }
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        };
+        Ok((out, err))
     }
 
     /// Read metadata for many files at once. Returns one JSON object per file.
@@ -297,14 +325,38 @@ impl ExifTool {
     }
 
     /// Write tags. `assignments` are ExifTool arguments such as `-XMP:Rating=3`.
+    ///
+    /// ExifTool writes a complete new copy next to the file (`<name>_exiftool_tmp`) and
+    /// then swaps it in, so the original is never half-written. A copy left behind by a
+    /// save that was cut off would block every later save, so it is cleared first (see
+    /// `writesafe`).
     pub fn write(&self, file: &Path, assignments: &[String]) -> Result<()> {
         let mut args: Vec<String> = vec!["-overwrite_original".into(), "-codedcharacterset=utf8".into(), "-m".into()];
         args.extend(assignments.iter().cloned());
         args.push(path_arg(file)?);
-        let out = self.run(&args)?;
+        let tmp = writesafe::temp_twin(file);
+        writesafe::clear_stale_temp(file, &tmp, writesafe::STALE_AFTER)?;
+        let started = std::time::SystemTime::now();
+        let size = std::fs::metadata(file).map(|m| m.len()).unwrap_or(0);
+        let timeout = writesafe::write_timeout(TIMEOUT, size);
+        let (out, err) = match self.run_full(&args, timeout) {
+            Ok(v) => v,
+            Err(e) => {
+                // ExifTool was stopped part way: don't leave its half-written copy behind.
+                writesafe::remove_own_temp(file, &tmp, started);
+                if e.to_string().contains("timed out") {
+                    bail!(
+                        "saving took longer than {} s, so it was stopped and the file was left as it was. \
+                         Its drive may be slow or busy (cloud drives download the whole file first); try again",
+                        timeout.as_secs()
+                    );
+                }
+                return Err(e);
+            }
+        };
         let text = String::from_utf8_lossy(&out);
         if !(text.contains("1 image files updated") || text.contains("unchanged") || text.contains("created")) {
-            bail!("ExifTool could not write {}: {}", file.display(), text.trim());
+            bail!("{}", writesafe::explain_failure(&err, &text));
         }
         Ok(())
     }
@@ -569,5 +621,38 @@ mod tests {
         assert!(xmp.exists());
         assert_eq!(std::fs::read_dir(&sub).unwrap().count(), 2, "nothing else may be created");
         assert!(et.write(&f, &["-XMP-dc:Title=a\0b".into()]).is_err());
+    }
+
+    #[test]
+    fn a_save_cut_off_earlier_no_longer_blocks_saving() {
+        let Some(et) = test_tool() else { return };
+        let dir = tempfile::tempdir().unwrap();
+        let f = dir.path().join("photo.jpg");
+        image::RgbImage::new(8, 8).save(&f).unwrap();
+        let before = std::fs::read(&f).unwrap();
+        // What a save stopped half way leaves behind.
+        let tmp = writesafe::temp_twin(&f);
+        std::fs::write(&tmp, &before[..before.len() / 2]).unwrap();
+        let old = std::time::SystemTime::now() - Duration::from_secs(3600);
+        std::fs::File::options().write(true).open(&tmp).unwrap().set_modified(old).unwrap();
+        et.write(&f, &["-XMP-xmp:Rating=4".into()]).unwrap();
+        assert!(!tmp.exists());
+        let v = et.read_json(std::slice::from_ref(&f)).unwrap();
+        assert_eq!(v[0]["Rating"].as_i64(), Some(4));
+    }
+
+    #[test]
+    fn a_failed_save_says_why() {
+        let Some(et) = test_tool() else { return };
+        let dir = tempfile::tempdir().unwrap();
+        let f = dir.path().join("not-really.jpg");
+        std::fs::write(&f, b"this is not a JPEG at all").unwrap();
+        let e = et.write(&f, &["-XMP-xmp:Rating=4".into()]).unwrap_err().to_string();
+        assert!(e.starts_with("ExifTool could not save it: "), "{e}");
+        assert!(!e.contains("weren't updated"), "the reason, not the summary: {e}");
+        assert_eq!(std::fs::read(&f).unwrap(), b"this is not a JPEG at all");
+        // The next command's errors are its own.
+        image::RgbImage::new(8, 8).save(dir.path().join("ok.jpg")).unwrap();
+        et.write(&dir.path().join("ok.jpg"), &["-XMP-xmp:Rating=2".into()]).unwrap();
     }
 }
