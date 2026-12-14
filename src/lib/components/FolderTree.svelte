@@ -3,6 +3,7 @@
   import { ChevronRight, Folder, FolderOpen } from "@lucide/svelte";
   import { api, type FolderNode } from "../api";
   import { app, setScope, dropOnFolder } from "../store.svelte";
+  import { isPhotoDrag } from "../browse";
 
   let { path, depth = 1, rootId, oncontext }: { path: string; depth?: number; rootId: number; oncontext: (e: MouseEvent, node: FolderNode) => void } = $props();
 
@@ -34,7 +35,7 @@
     tabindex="-1"
     draggable={n.online}
     ondragstart={(e) => { e.dataTransfer?.setData("application/x-frameloft-folder", n.path); }}
-    ondragover={(e) => { if (n.online || e.dataTransfer?.types.includes("application/x-frameloft-photos")) { e.preventDefault(); dropTarget = n.path; if (e.dataTransfer) e.dataTransfer.dropEffect = e.altKey ? "copy" : "move"; } }}
+    ondragover={(e) => { if (n.online || isPhotoDrag(e)) { e.preventDefault(); dropTarget = n.path; if (e.dataTransfer) e.dataTransfer.dropEffect = e.altKey || app.nativeDrag ? "copy" : "move"; } }}
     ondragleave={() => (dropTarget = null)}
     ondrop={(e) => { e.preventDefault(); dropTarget = null; dropOnFolder(n.path, e); }}
     onclick={() => select(n)}

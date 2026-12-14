@@ -1,6 +1,7 @@
 // Application state (Svelte 5 runes) and the actions the UI performs.
 import { SvelteSet } from "svelte/reactivity";
 import { isInside } from "./paths";
+import { draggedIds } from "./dragdata";
 import { listen } from "@tauri-apps/api/event";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { api, errText, type PhotoLite, type Root, type Edit, type OpReport, type Turn, type PendingMove, type PendingReport, type HistoryEntry, type Collection, type RuleSet } from "./api";
@@ -93,6 +94,8 @@ export const app = $state({
   settings: {} as Record<string, string>,
   exiftool: true,
   dragIds: [] as number[],
+  /** The photos are being dragged as files by the system (see `browse.ts`), not as an in-window drag. */
+  nativeDrag: false,
   /** Photos being dragged. Their rows stay mounted (hidden) if a tab switches mid-drag, because removing a drag's source element cancels the drag. */
   dragPhotos: [] as PhotoLite[],
   tabs: [] as Tab[],
@@ -716,10 +719,9 @@ export async function trashFolder(path: string, name: string) {
 
 export async function dropOnFolder(dest: string, e: DragEvent) {
   const copy = e.altKey;
-  const photoData = e.dataTransfer?.getData("application/x-frameloft-photos");
+  const ids = draggedIds(e.dataTransfer, app.nativeDrag, app.dragIds);
   const folderData = e.dataTransfer?.getData("application/x-frameloft-folder");
-  if (photoData) {
-    const ids = JSON.parse(photoData) as number[];
+  if (ids) {
     await moveOrCopy(ids, copy, dest);
   } else if (folderData) {
     if (isInside(dest, folderData)) return;
@@ -977,9 +979,8 @@ export async function dropOnTab(i: number, e: DragEvent) {
 /** Photos dropped onto the photo area go into the folder this tab is showing. */
 export async function dropOnView(e: DragEvent) {
   if (app.scope.kind !== "folder") return;
-  const data = e.dataTransfer?.getData("application/x-frameloft-photos");
-  if (!data) return;
-  const ids = JSON.parse(data) as number[];
+  const ids = draggedIds(e.dataTransfer, app.nativeDrag, app.dragIds);
+  if (!ids) return;
   const dest = app.scope.path;
   // Dropping photos back where they already are does nothing.
   if (ids.every((id) => app.photos.some((p) => p.id === id && p.folder === dest))) return;

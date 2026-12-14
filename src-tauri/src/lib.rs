@@ -5,6 +5,7 @@ mod appmenu;
 mod collections;
 mod commands;
 mod db;
+mod dragout;
 mod duplicates;
 mod exiftool;
 mod fileops;
@@ -415,6 +416,7 @@ pub fn run() {
             commands::open_default,
             commands::share_options,
             commands::share_sheet,
+            dragout::start_photo_drag,
             commands::share_email,
             commands::share_whatsapp,
             commands::share_site,
