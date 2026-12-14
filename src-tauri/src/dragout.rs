@@ -73,6 +73,9 @@ pub fn start(state: &AppState, files: Vec<PathBuf>, icon: Vec<u8>) -> Result<()>
     state.app.run_on_main_thread(move || {
         let ended = app.clone();
         let result = app.get_webview_window("main").ok_or_else(|| anyhow!("no window")).and_then(|window| {
+            // On Linux the drag starts from the GTK window; elsewhere from the Tauri window.
+            #[cfg(target_os = "linux")]
+            let window = window.gtk_window()?;
             drag::start_drag(
                 &window,
                 drag::DragItem::Files(files),
