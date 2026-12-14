@@ -85,6 +85,7 @@ Groups are kept only in Frameloft's catalogue.
 ## 6. Organise files
 
 - **Move:** drag photos onto a folder in the sidebar or onto another tab. Hold `⌥` (`Alt`) while dropping to copy instead. Or right-click and use **Move to…** / **Copy to…**.
+- **Drag out:** drag photos out of Frameloft onto Finder or Explorer, an email, or Frameloft Digital Albums. They arrive as copies of the files; the originals stay in your library.
 - **New folder, rename folder, move folder to Trash:** right-click a folder.
 - **Delete:** `⌘Backspace` or `Delete` moves photos to the Trash (Recycle Bin on Windows). Sidecar files go with them.
 - **Rename many photos:** select them and press `F2`. Build a name from parts like `{date} Iceland {n}`, see a preview of every new name, then click Rename. **Undo** in the message that appears puts the old names back.

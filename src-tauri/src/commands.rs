@@ -203,7 +203,7 @@ pub fn folder_children(state: S, path: String) -> R<Vec<FolderNode>> {
 /// trashed from Frameloft). Paths with ".." are refused so they can't step outside a root.
 /// Links are followed: a link inside a library folder that points elsewhere is refused,
 /// and with `strictly` (the folder itself is changed) a link is never acted on.
-fn in_library(st: &AppState, path: &Path, strictly: bool) -> anyhow::Result<()> {
+pub(crate) fn in_library(st: &AppState, path: &Path, strictly: bool) -> anyhow::Result<()> {
     plain_path(path)?;
     let root = db::root_for_path(&st.conn.lock(), path)?;
     match root {

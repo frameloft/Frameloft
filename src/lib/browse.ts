@@ -1,7 +1,8 @@
 // Keyboard and drag behaviour shared by the grid, list and filmstrip views.
-import { app, selection, clickSelect, openViewer, rate, setLabel, trashPhotos, renameSelected, selectedIds, withStacks, groupPhotos, ungroupPhotos, toggleStack, rotatePhotos, togglePanel } from "./store.svelte";
-import { LABELS, type PhotoLite } from "./api";
+import { app, toast, errorToast, selection, clickSelect, openViewer, rate, setLabel, trashPhotos, renameSelected, selectedIds, withStacks, groupPhotos, ungroupPhotos, toggleStack, rotatePhotos, togglePanel } from "./store.svelte";
+import { LABELS, dragApi, type PhotoLite } from "./api";
 import { copyPhotos } from "./actions";
+import { listen } from "@tauri-apps/api/event";
 
 /**
  * Handle the browsing shortcuts. `step` maps arrow keys to how far they move the focus
@@ -54,12 +55,31 @@ export function browseKeys(e: KeyboardEvent, step: Record<string, number>, revea
   }
 }
 
-/** Start dragging the selection (or this photo). Drop targets: folders, tabs, other views. */
+/** Set when the system drag couldn't start on this computer; later drags stay in the window. */
+let nativeDragBroken = false;
+/** Listening for the end of system drags (started on the first drag). */
+let endListener: Promise<unknown> | null = null;
+
+/**
+ * Start dragging the selection (or this photo). The photos are dragged as files by the
+ * system, so they can be dropped on Finder or Explorer, an email or Frameloft Digital
+ * Albums, and still on Frameloft's own folders, tabs and photo area (`draggedIds`).
+ */
 export function photoDragStart(e: DragEvent, p: PhotoLite) {
   if (!selection.has(p.id)) clickSelect(p.id, e as unknown as MouseEvent);
   const ids = withStacks(selectedIds());
   app.dragIds = ids;
   app.dragPhotos = app.photos.filter((x) => selection.has(x.id));
+  if (!nativeDragBroken && ids.length <= MAX_FILE_DRAG) {
+    e.preventDefault();
+    app.nativeDrag = true;
+    endListener ??= listen<string>("photo-drag-end", (ev) => nativeDragEnded(ev.payload));
+    endListener.then(() => dragApi.start(ids)).catch((err) => {
+      photoDragEnd();
+      errorToast(err);
+    });
+    return;
+  }
   e.dataTransfer?.setData("application/x-frameloft-photos", JSON.stringify(ids));
   if (e.dataTransfer) {
     e.dataTransfer.effectAllowed = "copyMove";
@@ -75,7 +95,24 @@ export function photoDragStart(e: DragEvent, p: PhotoLite) {
 export function photoDragEnd() {
   app.dragIds = [];
   app.dragPhotos = [];
+  app.nativeDrag = false;
 }
+
+/** The most photos one system drag carries (the same limit as `dragout.rs`). */
+export const MAX_FILE_DRAG = 500;
+
+/**
+ * The system drag has ended. A drop on Frameloft's own window is handled first (its
+ * `drop` event arrives before this), so the ids are cleared a moment later.
+ */
+export function nativeDragEnded(how: string) {
+  if (how === "failed") {
+    nativeDragBroken = true;
+    toast("Dragging photos out of Frameloft isn't available on this computer. Drag them within Frameloft, or use Share.", "info");
+  }
+  setTimeout(photoDragEnd, 300);
+}
+
 
 /** Dragged photos that are no longer in the current list (the drag started in another tab). */
 export function dragGhosts(): PhotoLite[] {
@@ -86,7 +123,8 @@ export function dragGhosts(): PhotoLite[] {
 
 /** True while photos from Frameloft are being dragged. */
 export function isPhotoDrag(e: DragEvent) {
-  return !!e.dataTransfer?.types.includes("application/x-frameloft-photos");
+  const types = e.dataTransfer?.types;
+  return !!types && (types.includes("application/x-frameloft-photos") || (app.nativeDrag && types.includes("Files")));
 }
 
 /** Can the photos being dragged be dropped onto the photo area of this tab? */
@@ -100,4 +138,12 @@ export function canDropHere(e: DragEvent) {
 if (typeof window !== "undefined") {
   window.addEventListener("drop", () => setTimeout(photoDragEnd, 0));
   window.addEventListener("dragend", photoDragEnd);
+  // Files dropped where nothing takes them must not open in the window.
+  const refuseFiles = (e: DragEvent) => {
+    if (e.defaultPrevented || !e.dataTransfer?.types.includes("Files")) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "none";
+  };
+  window.addEventListener("dragover", refuseFiles);
+  window.addEventListener("drop", refuseFiles);
 }

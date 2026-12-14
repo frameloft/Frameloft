@@ -235,3 +235,9 @@ export const shareApi = {
   copy: (ids: number[]) => invoke<ShareOutcome>("share_copy", { ids }),
   show: (ids: number[]) => invoke<ShareOutcome>("share_show", { ids }),
 };
+
+// ------------------------------------------------------------ dragging out
+/** Start a system drag of these photos as files (Finder, email, Frameloft Digital Albums). */
+export const dragApi = {
+  start: (ids: number[]) => invoke<void>("start_photo_drag", { ids }),
+};

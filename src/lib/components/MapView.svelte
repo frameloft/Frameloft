@@ -6,6 +6,7 @@
   import "leaflet.markercluster/dist/MarkerCluster.Default.css";
   import { Search, MapPin, Crosshair } from "@lucide/svelte";
   import { app, selection, clickSelect, applyEdit, openViewer, selectedIds, withStacks, confirm, errorToast } from "../store.svelte";
+  import { draggedIds } from "../dragdata";
   import { api, thumbUrl, type PhotoLite, type Place } from "../api";
   import { showMenu } from "../menu.svelte";
   import { photoMenu } from "../actions";
@@ -135,10 +136,10 @@
   function onDrop(e: DragEvent) {
     e.preventDefault();
     dropHover = false;
-    const data = e.dataTransfer?.getData("application/x-frameloft-photos");
-    if (!data || !map) return;
+    const ids = draggedIds(e.dataTransfer, app.nativeDrag, app.dragIds);
+    if (!ids || !map) return;
     const ll = map.mouseEventToLatLng(e as unknown as MouseEvent);
-    placeAt(ll.lat, ll.lng, JSON.parse(data));
+    placeAt(ll.lat, ll.lng, ids);
   }
 
   async function search() {
