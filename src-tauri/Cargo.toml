@@ -1,6 +1,6 @@
 [package]
 name = "frameloft"
-version = "2.1.2"
+version = "2.2.0"
 description = "Frameloft – a lightweight, open-source photo browser and digital asset manager"
 authors = ["Light and Alley and Frameloft contributors"]
 license = "MIT"

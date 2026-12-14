@@ -4,6 +4,13 @@ New versions are listed here automatically from the commit messages (see
 [CONTRIBUTING.md](CONTRIBUTING.md)). Versions before 2.0.0 are described on the
 [Releases page](https://github.com/Light-Alley/Lumio/releases).
 
+## [2.2.0](https://github.com/frameloft/Frameloft/compare/v2.1.2...v2.2.0) (2026-12-14)
+
+
+### Features
+
+* drag photos out of Frameloft as files (copy only) ([#47](https://github.com/frameloft/Frameloft/issues/47)) ([5e3a06a](https://github.com/frameloft/Frameloft/commit/5e3a06a93eb4cbe5b7a6836f6c8c101417ac7a79))
+
 ## [2.1.2](https://github.com/frameloft/Frameloft/compare/v2.1.1...v2.1.2) (2026-12-01)
 
 
