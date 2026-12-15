@@ -56,6 +56,8 @@ Choose how sharp those previews are in **Settings → General → Previews for o
 | `F` | Filmstrip: one large photo above a strip of thumbnails |
 | `M` | Map of photos that have a location |
 
+In the filmstrip, select two photos (`⌘`-click or `Ctrl`-click, or `Shift`-click for a run) to see them side by side. Select more and they are shown as tiles, up to 16 at a time. Click a photo to show its details in the info bar and panel, use the stars under it to rate just that photo, and double-click it to open it in the viewer. Press `Esc` or click a single photo in the strip to go back to one large photo.
+
 Press `Space` or `Enter` to open the focused photo in the viewer. Use the arrow keys to go through photos, `Z` to zoom, `B` to change the background (black, grey, light grey, white), `F` for full screen and `Esc` to go back.
 
 ### Search and filter

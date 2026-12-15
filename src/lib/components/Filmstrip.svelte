@@ -7,6 +7,8 @@
   import { app, selection, clickSelect, openViewer, rate, setLabel, rootOnline, selectedIds, selectOnly, dropOnView, saveSetting, rotatePhotos, isClosedStack, type Bg } from "../store.svelte";
   import { api, thumbUrl, previewUrl, photoUrl, labelColor, LABELS, formatExposure, formatDuration, isVideo, type Photo, type PhotoLite } from "../api";
   import VideoPlayer from "./VideoPlayer.svelte";
+  import Compare from "./Compare.svelte";
+  import { comparePhotos } from "../compare";
   import { showMenu } from "../menu.svelte";
   import { photoMenu } from "../actions";
   import { browseKeys, photoDragStart, photoDragEnd, canDropHere, dragGhosts } from "../browse";
@@ -24,13 +26,15 @@
   const first = $derived(Math.max(0, Math.floor(scrollLeft / step) - 3));
   const last = $derived(Math.min(app.photos.length, Math.ceil((scrollLeft + stripW) / step) + 3));
 
-  // ---- the large photo
+  // ---- the large photo, or the selected photos side by side
+  const compare = $derived(comparePhotos(app.photos, (id) => selection.has(id)));
+  const comparing = $derived(compare.shown.length >= 2);
   const current = $derived(app.photos.find((p) => p.id === app.focusId) ?? null);
   let detail: Photo | null = $state(null);
   let loaded = $state(false);
   let stagePlayer: VideoPlayer | undefined = $state();
   // Don't keep playing underneath the full-screen viewer.
-  $effect(() => { if (app.viewerIndex >= 0) stagePlayer?.pause(); });
+  $effect(() => { if (app.viewerIndex >= 0 || comparing) stagePlayer?.pause(); });
 
   // Always show something: focus the first photo when nothing is focused.
   $effect(() => {
@@ -131,7 +135,10 @@
 
 <div class="film">
   <div class="stage" style:background={bg} class:light={lightBg} ondblclick={() => current && openViewer(current.id)} role="img" aria-label={current?.filename ?? ""}>
-    {#if current}
+    {#if comparing}
+      <Compare photos={compare.shown} more={compare.more} />
+      <span class="cmphint" title="Press Esc or click one photo in the strip to go back">Comparing {compare.shown.length + compare.more} photos</span>
+    {:else if current}
       {#if isVideo(current) && rootOnline(current.root_id)}
         <VideoPlayer bind:this={stagePlayer} p={current} compact />
       {:else}
@@ -233,6 +240,9 @@
 <style>
   .film { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .stage { flex: 1; min-height: 120px; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .stage.light { --cmp-text: #333; }
+  .cmphint { position: absolute; top: 10px; left: 12px; font-size: 11px; color: #ddd; background: rgba(0,0,0,.5); padding: 2px 8px; border-radius: 10px; opacity: 0; transition: opacity .15s; pointer-events: none; }
+  .stage:hover .cmphint { opacity: 1; }
   .stage img { position: absolute; max-width: calc(100% - 40px); max-height: calc(100% - 40px); object-fit: contain; }
   .ph { filter: blur(0.5px); width: calc(100% - 40px); height: calc(100% - 40px); }
   .ph.hide { visibility: hidden; }
