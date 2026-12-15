@@ -4,6 +4,14 @@ New versions are listed here automatically from the commit messages (see
 [CONTRIBUTING.md](CONTRIBUTING.md)). Versions before 2.0.0 are described on the
 [Releases page](https://github.com/Light-Alley/Lumio/releases).
 
+## [2.3.0](https://github.com/frameloft/Frameloft/compare/v2.2.0...v2.3.0) (2026-12-15)
+
+
+### Features
+
+* compare selected photos side by side in the filmstrip ([c78e6be](https://github.com/frameloft/Frameloft/commit/c78e6be4535dbb607d6768d461dbf52e2383ecef))
+* compare selected photos side by side in the filmstrip ([8d52e78](https://github.com/frameloft/Frameloft/commit/8d52e783ddf8515480eabef79d4d5705a245164c))
+
 ## [2.2.0](https://github.com/frameloft/Frameloft/compare/v2.1.2...v2.2.0) (2026-12-14)
 
 
